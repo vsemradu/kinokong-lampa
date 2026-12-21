@@ -5,7 +5,6 @@
     var BASE = 'https://kinokong.es';
 
     if (window[KEY]) return;
-    window[KEY] = true;
 
     function absolute(url) {
         if (!url) return '';
@@ -253,6 +252,7 @@
         try {
             Lampa.Component.add('kk_catalog', Catalog);
             Lampa.Component.add('kk_detail', Detail);
+            window[KEY] = true;
 
             var button = $('<li class="menu__item selector"><div class="menu__ico">K</div><div class="menu__text">KinoKong</div></li>');
             button.on('hover:enter', function () {
