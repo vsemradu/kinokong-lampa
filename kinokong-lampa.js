@@ -10,8 +10,16 @@
     { title: 'Главная и новинки', path: '/' },
     { title: 'Фильмы', path: '/kino/' },
     { title: 'Сериалы', path: '/serialo/' },
+    { title: 'Мультфильмы', path: '/multiki/' },
     { title: 'Аниме', path: '/animes/' },
-    { title: '4K фильмы', path: '/films-4k/' },
+    { title: 'ТВ-шоу', path: '/doc/' },
+    { title: 'Фильмы 4K', path: '/films-4k/' },
+    { title: 'Топ по рейтингу', path: '/?do=top&mode=rating' },
+    { title: 'Топ по просмотрам', path: '/?do=top&mode=views' },
+    { title: 'Топ по комментариям', path: '/?do=top&mode=comments' },
+    { title: 'Подборки кино', path: '/kino-podborka.html' },
+    { title: 'Новости кино', path: '/news-kino/' },
+    { title: 'Расписание сериалов', path: '/raspisanie.html' },
     { title: 'Поиск по сайту', search: true }
   ];
 
@@ -30,7 +38,6 @@
 
   function request(url, done, fail) {
     var net = new Lampa.Reguest();
-    net.timeout(15000);
     net.get(url, function (data) {
       try { done(data, net); } catch (e) { net.clear(); fail(e); }
     }, function (error) {
