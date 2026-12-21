@@ -206,18 +206,67 @@
 
   function DetailScreen(object) {
     var item = object.item || {};
-    var html = $('<div class="kinokong-detail"><div class="kinokong-detail__poster"><img></div><div class="kinokong-detail__info"><div class="kinokong-detail__title"></div><div class="kinokong-detail__description"></div><div class="kinokong-detail__actions"><div class="kinokong-action selector">Открыть страницу KinoKong</div></div></div></div>');
+    var net = new Lampa.Reguest();
+    var alive = true;
+    var html = $('<div class="kinokong-detail"><div class="kinokong-detail__poster"><img></div><div class="kinokong-detail__info"><div class="kinokong-detail__title"></div><div class="kinokong-detail__meta"></div><div class="kinokong-detail__description"></div><div class="kinokong-detail__players"></div><div class="kinokong-detail__actions"><div class="kinokong-action selector">Открыть страницу материала</div></div></div></div>');
     html.find('img').attr('src', item.poster || '');
     html.find('.kinokong-detail__title').text(item.title || 'KinoKong');
-    html.find('.kinokong-detail__description').text(item.subtitle || 'Для просмотра и выбора доступных плееров откройте страницу материала на сайте.');
+    html.find('.kinokong-detail__description').text(item.subtitle || 'Загружаю описание и доступные плееры…');
+
+    function addAction(label, url) {
+      var action = $('<div class="kinokong-action selector"></div>').text(label);
+      action.on('hover:enter', function () {
+        if (Lampa.Utils && typeof Lampa.Utils.openURL === 'function') Lampa.Utils.openURL(url);
+        else window.open(url, '_blank');
+      });
+      html.find('.kinokong-detail__players').append(action);
+    }
+
     html.find('.kinokong-action').on('hover:enter', function () {
-      if (Lampa.Platform && Lampa.Platform.openURL) Lampa.Platform.openURL(item.url);
-      else if (Lampa.Utils && Lampa.Utils.openURL) Lampa.Utils.openURL(item.url);
+      if (Lampa.Utils && typeof Lampa.Utils.openURL === 'function') Lampa.Utils.openURL(item.url);
+      else window.open(item.url, '_blank');
     });
 
-    this.create = function () { return this.render(); };
+    this.create = function () {
+      this.activity.loader(true);
+      net.get(item.url, function (data) {
+        if (!alive) return;
+        var doc = new DOMParser().parseFromString(String(data || ''), 'text/html');
+        var heading = doc.querySelector('h1') || doc.querySelector('.short-title') || doc.querySelector('title');
+        if (heading && heading.textContent.trim()) html.find('.kinokong-detail__title').text(heading.textContent.trim());
+        var description = doc.querySelector('.full-text') || doc.querySelector('.fullstory') || doc.querySelector('.shortstory') || doc.querySelector('[itemprop="description"]');
+        if (description) html.find('.kinokong-detail__description').text(description.textContent.replace(/\\s+/g, ' ').trim().slice(0, 1800));
+        var meta = [];
+        Array.prototype.forEach.call(doc.querySelectorAll('.full-info li, .full-info div, .short-info li'), function (node) {
+          var text = (node.textContent || '').replace(/\\s+/g, ' ').trim();
+          if (text && text.length < 160 && meta.indexOf(text) < 0 && meta.length < 8) meta.push(text);
+        });
+        html.find('.kinokong-detail__meta').text(meta.join(' • '));
+        var players = [];
+        Array.prototype.forEach.call(doc.querySelectorAll('a[href]'), function (a) {
+          var label = (a.textContent || a.getAttribute('title') || '').replace(/\\s+/g, ' ').trim();
+          if (/alloha|hdvb|lumex|collaps|плеер/i.test(label)) {
+            var href = absolute(a.getAttribute('href'));
+            if (href.indexOf(BASE) === 0 && players.indexOf(href) < 0) {
+              players.push(href);
+              addAction('Открыть плеер: ' + label, href);
+            }
+          }
+        });
+        if (!players.length) {
+          html.find('.kinokong-detail__players').append('<div class="kinokong-detail__hint">Выбор плеера доступен на странице сайта.</div>');
+        }
+        self.activity.loader(false);
+      }, function () {
+        if (!alive) return;
+        self.activity.loader(false);
+        html.find('.kinokong-detail__description').text('Не удалось загрузить подробности. Возможно, сайт блокирует запросы из Lampa (CORS). Страница материала доступна по кнопке ниже.');
+      });
+      return this.render();
+    };
+    var self = this;
     this.render = function () { return html; };
-    this.destroy = function () { html.remove(); };
+    this.destroy = function () { alive = false; net.clear(); html.remove(); };
   }
 
   function installStyles() {
