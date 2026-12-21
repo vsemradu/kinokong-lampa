@@ -1,25 +1,13 @@
 (function () {
   'use strict';
 
-  var KEY = '__kinokong_lampa_stable_20261221__';
-  var BASE = 'https://kinokong.es';
-  if (window[KEY]) return;
-  window[KEY] = true;
+  var FLAG = '__kinokong_launcher_final__';
+  var SITE = 'https://kinokong.es';
+  if (window[FLAG]) return;
+  window[FLAG] = true;
 
-  var sections = [
-    ['Главная и новинки', '/'],
-    ['Фильмы', '/kino/'],
-    ['Сериалы', '/serialo/'],
-    ['Мультфильмы', '/multik/'],
-    ['Аниме', '/animes/'],
-    ['ТВ-шоу', '/tv-shou/'],
-    ['Фильмы Marvel', '/ подборки/'],
-    ['Новинки', '/lastnews/'],
-    ['Поиск', 'SEARCH']
-  ];
-
-  function openPage(path) {
-    var url = BASE + path;
+  function openSite(url) {
+    url = url || SITE + '/';
     try {
       if (window.Lampa && Lampa.Utils && typeof Lampa.Utils.openURL === 'function') {
         Lampa.Utils.openURL(url);
@@ -27,87 +15,76 @@
       }
     } catch (e) {}
     try {
-      window.open(url, '_blank');
+      var opened = window.open(url, '_blank');
+      if (opened) return;
     } catch (e) {}
     try {
-      if (window.Lampa && Lampa.Noty) Lampa.Noty.show('Откройте сайт: ' + url);
+      if (window.Lampa && Lampa.Noty && typeof Lampa.Noty.show === 'function') {
+        Lampa.Noty.show('Не удалось открыть ссылку. Откройте KinoKong: ' + url);
+      }
     } catch (e) {}
   }
 
   function showMenu() {
     if (!window.Lampa || !Lampa.Select || typeof Lampa.Select.show !== 'function') {
-      openPage('/');
+      openSite(SITE + '/');
       return;
     }
+
     Lampa.Select.show({
       title: 'KinoKong',
-      items: sections.map(function (entry) {
-        return { title: entry[0], path: entry[1] };
-      }),
+      items: [
+        { title: 'Открыть KinoKong', action: 'home' },
+        { title: 'Поиск на KinoKong', action: 'search' }
+      ],
       onSelect: function (item) {
-        if (!item || !item.path) return;
-        if (item.path === 'SEARCH') {
-          if (Lampa.Input && typeof Lampa.Input.edit === 'function') {
-            Lampa.Input.edit({
-              title: 'Поиск на KinoKong',
-              value: '',
-              free: true,
-              onEnter: function (query) {
-                if (query) openPage('/index.php?do=search&subaction=search&story=' + encodeURIComponent(query));
-              }
-            });
-          } else {
-            openPage('/');
-          }
+        if (!item) return;
+        if (item.action === 'search' && Lampa.Input && typeof Lampa.Input.edit === 'function') {
+          Lampa.Input.edit({
+            title: 'Поиск на KinoKong',
+            value: '',
+            free: true,
+            onEnter: function (query) {
+              query = String(query || '').trim();
+              if (query) openSite(SITE + '/index.php?do=search&subaction=search&story=' + encodeURIComponent(query));
+            }
+          });
         } else {
-          openPage(item.path);
+          openSite(SITE + '/');
         }
       }
     });
   }
 
   function addMenu() {
-    if (!window.$ || !window.Lampa) return false;
+    if (!window.Lampa || !window.$) return false;
     var list = $('.menu .menu__list').first();
     if (!list.length) return false;
-    if (list.find('.kinokong-stable-entry').length) return true;
+    if (list.find('.kinokong-final-entry').length) return true;
 
-    var item = $('<li class="menu__item selector kinokong-stable-entry"><div class="menu__ico">K</div><div class="menu__text">KinoKong</div></li>');
+    var item = $('<li class="menu__item selector kinokong-final-entry"><div class="menu__ico">K</div><div class="menu__text">KinoKong</div></li>');
     item.on('hover:enter', showMenu);
+    item.on('click', showMenu);
     list.append(item);
     return true;
   }
 
   function init() {
-    var tries = 0;
+    var attempt = 0;
     var timer = setInterval(function () {
-      tries += 1;
-      if (addMenu() || tries >= 40) clearInterval(timer);
+      attempt += 1;
+      if (addMenu() || attempt >= 30) clearInterval(timer);
     }, 500);
   }
 
-  function ready() {
+  try {
     if (window.appready) init();
     else if (window.Lampa && Lampa.Listener && typeof Lampa.Listener.follow === 'function') {
       Lampa.Listener.follow('app', function (event) {
         if (event && event.type === 'ready') init();
       });
-    } else {
-      var count = 0;
-      var wait = setInterval(function () {
-        count += 1;
-        if (window.appready) {
-          clearInterval(wait);
-          init();
-        } else if (count >= 40) {
-          clearInterval(wait);
-        }
-      }, 500);
     }
-  }
-
-  try { ready(); }
-  catch (error) {
-    try { console.error('[KinoKong] init error', error); } catch (e) {}
+  } catch (error) {
+    try { console.error('[KinoKong] plugin init failed', error); } catch (e) {}
   }
 })();
